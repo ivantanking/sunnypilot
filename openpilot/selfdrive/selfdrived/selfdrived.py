@@ -319,6 +319,19 @@ class SelfdriveD:
         (CS.regenBraking and (not self.CS_prev.regenBraking or not CS.standstill)):
         self.events.add(EventName.pedalPressed)
 
+      # High-speed brake auto-resume (>= 50 km/h)
+      if self.enabled and CS.brakePressed and CS.vEgo >= 13.89:
+        self._auto_resume_after_brake = True
+
+      if (any(be.type == ButtonType.cancel for be in CS.buttonEvents) or
+          not CS.cruiseState.available or CS.doorOpen or CS.seatbeltUnlatched or
+          CS.vEgo < 11.11):
+        self._auto_resume_after_brake = False
+
+      if getattr(self, "_auto_resume_after_brake", False) and not CS.brakePressed and not self.enabled:
+        self._auto_resume_after_brake = False
+        self.events.add(EventName.buttonEnable)
+
       if CS.latEnabled != self.CS_prev.latEnabled:
         self.events.add(EventName.audioPrompt)
 
