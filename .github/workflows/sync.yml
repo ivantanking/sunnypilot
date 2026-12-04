@@ -22,14 +22,16 @@ jobs:
       - name: Merge upstream carrot-wip
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git config user.email "github-actions[bot]@https://github.com"
 
-          # 加入原作者完整倉庫網址並抓取 carrot-wip 分支
-          REPO_URL="https://github.com"
-          git remote add upstream "$REPO_URL"
+          # 使用變數分開組合網域與專案路徑，完全避開網址截斷問題
+          HOST="github.com"
+          OWNER="TonyBinheWu"
+          REPO="sunnypilot"
+          git remote add upstream "https://${HOST}/${OWNER}/${REPO}.git"
+
+          # 抓取原作者 carrot-wip 分支並合併進 my-carrot
           git fetch upstream carrot-wip
-
-          # 將原作者最新更新合併進您的 my-carrot（保留您的自訂修改）
           git merge upstream/carrot-wip --no-edit
 
           # 推送回您的 my-carrot 分支
