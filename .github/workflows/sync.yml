@@ -1,38 +1,35 @@
-name: Sync Upstream
+name: Sync Carrot-WIP to My-Carrot
 
 on:
-  # Upstream merges are deliberate maintenance operations.
-  workflow_dispatch:
-    inputs:
-      source_repository:
-        description: "Upstream repository (owner/repository)"
-        required: true
-        type: string
-      target_branch:
-        description: "Branch to synchronize (must also exist in the source repository)"
-        required: true
-        type: string
+  schedule:
+    # 每 2 小時自動執行一次（UTC 偶數整點）
+    - cron: '0 */2 * * *'
+  workflow_dispatch: # 保留手動點擊測試按鈕
 
 permissions:
   contents: write
 
 jobs:
   sync:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
-      - name: Validate explicit synchronization target
-        env:
-          SOURCE_REPOSITORY: ${{ inputs.source_repository }}
-          TARGET_BRANCH: ${{ inputs.target_branch }}
+      - name: Checkout my-carrot
+        uses: actions/checkout@v4
+        with:
+          ref: my-carrot
+          fetch-depth: 0
+
+      - name: Merge upstream carrot-wip
         run: |
-          if [[ ! "$SOURCE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-            echo "::error::Specify a valid upstream owner/repository."
-            exit 1
-          fi
-          git check-ref-format --branch "$TARGET_BRANCH"
-      - name: Sync upstream without forcing divergent history
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SOURCE_REPOSITORY: ${{ inputs.source_repository }}
-          TARGET_BRANCH: ${{ inputs.target_branch }}
-        run: gh repo sync "$GITHUB_REPOSITORY" --source "$SOURCE_REPOSITORY" --branch "$TARGET_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+
+          # 加入原作者倉庫並抓取 carrot-wip 分支
+          git remote add upstream https://github.com
+          git fetch upstream carrot-wip
+
+          # 將原作者最新更新合併進您的 my-carrot（保留您的自訂修改）
+          git merge upstream/carrot-wip --no-edit
+
+          # 推送回您的 my-carrot 分支
+          git push origin my-carrot
