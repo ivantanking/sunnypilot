@@ -22,7 +22,7 @@ jobs:
       - name: Merge upstream carrot-wip
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "bot@example.com"
 
           # 使用變數分開組合網域與專案路徑，完全避開網址截斷問題
           HOST="github.com"
