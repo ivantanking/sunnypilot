@@ -19,7 +19,7 @@ jobs:
           ref: my-carrot
           fetch-depth: 0
 
-      - name: Merge upstream carrot-wip
+      - name: Merge upstream carrot-wip and apply custom patches
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "bot@example.com"
@@ -34,5 +34,19 @@ jobs:
           git fetch upstream carrot-wip
           git merge upstream/carrot-wip --no-edit
 
+          # 每次同步後自動強制套用您的駕駛監控超時設定（防止被上游覆蓋）
+          sed -i \
+            -e 's/self\._VISION_POLICY_ALERT_1_TIMEOUT = 5\./self._VISION_POLICY_ALERT_1_TIMEOUT = 580./' \
+            -e 's/self\._VISION_POLICY_ALERT_2_TIMEOUT = 8\./self._VISION_POLICY_ALERT_2_TIMEOUT = 590./' \
+            -e 's/self\._VISION_POLICY_ALERT_3_TIMEOUT = 13\./self._VISION_POLICY_ALERT_3_TIMEOUT = 600./' \
+            openpilot/selfdrive/monitoring/policy.py
+
+          # 若 policy.py 有被改動，自動建立一筆 Commit 存檔
+          if ! git diff --quiet openpilot/selfdrive/monitoring/policy.py; then
+            git add openpilot/selfdrive/monitoring/policy.py
+            git commit -m "Auto-apply custom DM timeout (15/18/23s)"
+          fi
+
           # 推送回您的 my-carrot 分支
           git push origin my-carrot
+
