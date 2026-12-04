@@ -1,0 +1,35 @@
+name: Sync Carrot-WIP to My-Carrot
+
+on:
+  schedule:
+    # 每 2 小時執行一次
+    - cron: '0 */2 * * *'
+  workflow_dispatch: # 允許手動點擊測試
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout my-carrot
+        uses: actions/checkout@v4
+        with:
+          ref: my-carrot
+          fetch-depth: 0
+
+      - name: Merge upstream carrot-wip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+
+          # 加入原作者倉庫並抓取 carrot-wip 分支
+          git remote add upstream https://github.com
+          git fetch upstream carrot-wip
+
+          # 將原作者最新更新合併進您的 my-carrot（保留您的 175W eGPU 等修改）
+          git merge upstream/carrot-wip --no-edit
+
+          # 推送回您的 my-carrot 分支
+          git push origin my-carrot
