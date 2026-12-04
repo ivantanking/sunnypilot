@@ -34,17 +34,23 @@ jobs:
           git fetch upstream carrot-wip
           git merge upstream/carrot-wip --no-edit
 
-          # 每次同步後自動強制套用您的駕駛監控超時設定（防止被上游覆蓋）
+          # 1. 套用駕駛監控超時設定 (15/18/23s)
           sed -i \
             -e 's/self\._VISION_POLICY_ALERT_1_TIMEOUT = 5\./self._VISION_POLICY_ALERT_1_TIMEOUT = 580./' \
             -e 's/self\._VISION_POLICY_ALERT_2_TIMEOUT = 8\./self._VISION_POLICY_ALERT_2_TIMEOUT = 590./' \
             -e 's/self\._VISION_POLICY_ALERT_3_TIMEOUT = 13\./self._VISION_POLICY_ALERT_3_TIMEOUT = 600./' \
             openpilot/selfdrive/monitoring/policy.py
 
-          # 若 policy.py 有被改動，自動建立一筆 Commit 存檔
-          if ! git diff --quiet openpilot/selfdrive/monitoring/policy.py; then
-            git add openpilot/selfdrive/monitoring/policy.py
-            git commit -m "Auto-apply custom DM timeout (15/18/23s)"
+          # 2. 套用 175W eGPU 功耗限制（若檔案中尚未包含此行才新增，避免重複寫入）
+          grep -qxF 'export AM_POWER_LIMIT=175' launch_env.sh || echo 'export AM_POWER_LIMIT=175' >> launch_env.sh
+
+          # 3. 套用姿態遺失容錯 (vipc_dropped_frames < 3)
+          sed -i 's/vipc_dropped_frames < 1/vipc_dropped_frames < 3/g' openpilot/selfdrive/modeld/fill_model_msg.py
+
+          # 若上述任何檔案有被更新或補丁，自動建立一筆 Commit 存檔
+          if ! git diff --quiet; then
+            git add launch_env.sh openpilot/selfdrive/modeld/fill_model_msg.py openpilot/selfdrive/monitoring/policy.py
+            git commit -m "Auto-apply custom patches (DM timeout, 175W eGPU, pose drop tolerance)"
           fi
 
           # 推送回您的 my-carrot 分支
